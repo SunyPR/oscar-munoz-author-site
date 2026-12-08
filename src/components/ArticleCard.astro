@@ -1,0 +1,97 @@
+---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { formatDateEs, isInternalArticle, SOURCE_LABELS, type Article } from '../lib/articles';
+
+interface Props {
+  article: Article;
+  compact?: boolean;
+}
+
+const { article, compact = false } = Astro.props;
+const isInternal = isInternalArticle(article);
+const sourceShort = SOURCE_LABELS[article.sourceId];
+const ctaLabel = isInternal
+  ? 'Leer en este archivo'
+  : article.sourceId === 'la-jornada-maya'
+    ? 'Leer en La Jornada Maya'
+    : 'Leer en Soma';
+
+const localThumbRel = `/images/featured/${article.slug}.webp`;
+const hasLocalThumb = existsSync(join(process.cwd(), 'public', 'images', 'featured', `${article.slug}.webp`));
+const imgSrc = hasLocalThumb ? localThumbRel : article.image;
+---
+
+<article
+  class="group relative flex flex-col justify-between rounded-2xl border border-ink/14 bg-[#FBF7EC]/96 hover:bg-[#FFFDF7] shadow-[0_10px_28px_-14px_rgba(43,30,22,0.2)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_36px_-16px_rgba(43,30,22,0.28)] overflow-hidden"
+>
+  {!compact && (
+    <div class="relative h-44 w-full bg-paper-warm overflow-hidden border-b border-rule/70">
+      {imgSrc ? (
+        <img
+          src={imgSrc}
+          alt={`Imagen editorial de ${article.title}`}
+          loading="lazy"
+          decoding="async"
+          width="370"
+          height="247"
+          class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');"
+        />
+      ) : null}
+      <div
+        class:list={[
+          'absolute inset-0 flex flex-col justify-between p-5 bg-gradient-to-br from-paper-warm to-rule/60',
+          imgSrc ? 'hidden' : '',
+        ]}
+        aria-hidden="true"
+      >
+        <span class="text-xs uppercase tracking-[0.14em] text-ink-muted">{sourceShort}</span>
+        <span class="font-editorial text-4xl italic text-ink/20">OM</span>
+      </div>
+    </div>
+  )}
+
+  <div class="p-6 flex-1 flex flex-col justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-maya">
+          {sourceShort}
+        </span>
+        <time datetime={article.date} class="text-ink-muted tabular-nums">
+          {formatDateEs(article.date, 'short')}
+        </time>
+      </div>
+
+      <h3 class="mt-3 font-editorial text-xl sm:text-[1.35rem] font-semibold leading-snug text-ink group-hover:text-terracotta transition-colors">
+        <a
+          href={article.url}
+          target={isInternal ? undefined : '_blank'}
+          rel={isInternal ? undefined : 'noopener noreferrer'}
+          class="after:absolute after:inset-0 focus:outline-none"
+        >
+          {article.title}
+        </a>
+      </h3>
+
+      <p class="mt-2.5 text-sm text-ink-muted leading-relaxed line-clamp-3">
+        {article.summary}
+      </p>
+    </div>
+
+    <div class="pt-3 border-t border-rule/70 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap gap-1.5 max-w-[65%]">
+        {article.categories.slice(0, 2).map((cat) => (
+          <span class="text-[11px] px-2 py-0.5 rounded bg-paper-warm text-ink-muted truncate max-w-[120px]">
+            {cat}
+          </span>
+        ))}
+      </div>
+
+      <span class="text-xs font-semibold text-ink group-hover:text-terracotta transition-colors inline-flex items-center gap-1">
+        {ctaLabel}
+        <span aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
+      </span>
+    </div>
+  </div>
+</article>

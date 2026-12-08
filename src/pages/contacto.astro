@@ -1,0 +1,166 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../data/site';
+
+const first = SITE.inquiries[0];
+const initialMailto = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(first.subject)}&body=${encodeURIComponent(first.body)}`;
+---
+
+<BaseLayout
+  title="Talleres y Contacto — Óscar Muñoz"
+  description="Contacta a Óscar Muñoz para invitarlo a impartir talleres literarios, conferencias, mesas redondas o colaboraciones editoriales."
+  currentPath="/contacto"
+>
+  <section class="border-b border-ink/12 bg-paper/92">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-22">
+      <h1 class="hero-stagger-1 font-editorial text-4xl sm:text-5xl font-semibold tracking-tight text-ink">
+        Conversemos sobre tu próximo proyecto
+      </h1>
+      <p class="hero-stagger-2 mt-4 text-lg text-ink-muted leading-relaxed max-w-2xl">
+        Selecciona el motivo de tu mensaje para preparar un borrador de correo con los datos básicos de tu invitación o propuesta.
+      </p>
+    </div>
+  </section>
+
+  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-14 space-y-10">
+    <!-- Inquiry cards -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Tipo de solicitud">
+      {SITE.inquiries.map((inq, idx) => (
+        <button
+          type="button"
+          data-inquiry-btn={inq.id}
+          data-subject={inq.subject}
+          data-body={inq.body}
+          role="radio"
+          aria-checked={idx === 0 ? 'true' : 'false'}
+          class:list={[
+            'inquiry-card text-left rounded-2xl border p-6 transition-all duration-200 flex flex-col justify-between',
+            idx === 0
+              ? 'border-terracotta bg-[#FFFDF7] ring-2 ring-terracotta/25 shadow-[0_12px_28px_-14px_rgba(43,30,22,0.22)]'
+              : 'border-ink/14 bg-[#FBF7EC]/95 hover:border-ink/40 hover:bg-[#FFFDF7] shadow-[0_8px_22px_-14px_rgba(43,30,22,0.16)]',
+          ]}
+        >
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-[0.12em] text-terracotta">
+              {inq.short}
+            </span>
+            <h2 class="mt-2 font-editorial text-2xl font-semibold text-ink">
+              {inq.label}
+            </h2>
+            <p class="mt-2.5 text-sm text-ink-muted leading-relaxed">
+              {inq.description}
+            </p>
+          </div>
+          <span class="mt-5 text-xs font-semibold text-ink inline-flex items-center gap-1">
+            Seleccionar <span aria-hidden="true">→</span>
+          </span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Pre-filled email box -->
+    <div class="rounded-3xl border border-ink/15 bg-[#FFFDF7]/96 p-7 sm:p-10 shadow-[0_14px_34px_-16px_rgba(43,30,22,0.22)] space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-rule pb-5">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
+            Correo de contacto
+          </p>
+          <p class="mt-1 font-editorial text-2xl font-semibold text-ink break-all">
+            {SITE.contactEmail}
+          </p>
+          {SITE.isPlaceholderEmail && (
+            <p class="mt-1 text-xs text-terracotta">
+              Dirección provisional del MVP — lista para sustituirse por el correo oficial de Óscar Muñoz.
+            </p>
+          )}
+        </div>
+
+        <button
+          id="copy-email-btn"
+          type="button"
+          data-email={SITE.contactEmail}
+          class="inline-flex items-center justify-center px-4 py-2 rounded-full border border-rule text-xs font-semibold text-ink hover:border-ink hover:bg-paper-warm transition-colors shrink-0"
+        >
+          Copiar correo
+        </button>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
+          Asunto sugerido
+        </p>
+        <p id="preview-subject" class="mt-1 text-base font-medium text-ink">
+          {first.subject}
+        </p>
+
+        <p class="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
+          Plantilla del mensaje
+        </p>
+        <pre
+          id="preview-body"
+          class="mt-2 rounded-xl bg-paper-warm/70 border border-rule p-4 text-sm text-ink-muted font-sans whitespace-pre-wrap leading-relaxed"
+        >{first.body}</pre>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 pt-2">
+        <a
+          id="mailto-cta"
+          href={initialMailto}
+          class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-ink text-paper text-sm font-semibold hover:bg-terracotta transition-colors duration-300"
+        >
+          Abrir en mi aplicación de correo <span aria-hidden="true">→</span>
+        </a>
+        <span class="text-xs text-ink-muted">
+          Desde {SITE.location} · Modalidad presencial o en línea.
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const cards = Array.from(document.querySelectorAll('[data-inquiry-btn]'));
+      const subjectEl = document.getElementById('preview-subject');
+      const bodyEl = document.getElementById('preview-body');
+      const mailtoCta = document.getElementById('mailto-cta');
+      const copyBtn = document.getElementById('copy-email-btn');
+      const email = copyBtn ? copyBtn.dataset.email || '' : '';
+
+      function selectCard(target) {
+        const subject = target.dataset.subject || '';
+        const body = target.dataset.body || '';
+        cards.forEach((c) => {
+          const active = c === target;
+          c.setAttribute('aria-checked', String(active));
+          c.className = active
+            ? 'inquiry-card text-left rounded-2xl border p-6 transition-all duration-200 flex flex-col justify-between border-terracotta bg-[#FFFDF7] ring-2 ring-terracotta/25 shadow-[0_12px_28px_-14px_rgba(43,30,22,0.22)]'
+            : 'inquiry-card text-left rounded-2xl border p-6 transition-all duration-200 flex flex-col justify-between border-ink/14 bg-[#FBF7EC]/95 hover:border-ink/40 hover:bg-[#FFFDF7] shadow-[0_8px_22px_-14px_rgba(43,30,22,0.16)]';
+        });
+        if (subjectEl) subjectEl.textContent = subject;
+        if (bodyEl) bodyEl.textContent = body;
+        if (mailtoCta) {
+          mailtoCta.setAttribute(
+            'href',
+            `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+          );
+        }
+      }
+
+      cards.forEach((c) => c.addEventListener('click', () => selectCard(c)));
+
+      if (copyBtn && navigator.clipboard) {
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(email);
+            copyBtn.textContent = '¡Correo copiado!';
+            setTimeout(() => {
+              copyBtn.textContent = 'Copiar correo';
+            }, 2200);
+          } catch {
+            copyBtn.textContent = email;
+          }
+        });
+      }
+    })();
+  </script>
+</BaseLayout>

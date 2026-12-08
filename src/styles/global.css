@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-paper: #F4ECD8;
+  --color-paper-warm: #EAE0C8;
+  --color-ink: #2B1E16;
+  --color-ink-muted: #5E4B3C;
+  --color-rule: #D6C9AD;
+  --color-terracotta: #0B63A8;
+  --color-terracotta-dark: #084B82;
+  --color-maya: #4E3629;
+  --color-maya-soft: #E6D9BE;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-terracotta);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+/* Kinetic editorial entrance & scroll reveal */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-stagger-1 {
+  animation: heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-stagger-2 {
+  animation: heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.hero-stagger-3 {
+  animation: heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+.hero-stagger-4 {
+  animation: heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Seamless editorial dissolve for the hero portrait (left-to-right fade on desktop, top fade on mobile) */
+.hero-portrait-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.72) 10%, black 22%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.72) 10%, black 22%);
+}
+
+@media (min-width: 1024px) {
+  .hero-portrait-mask {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.4) 7%,
+      rgba(0, 0, 0, 0.88) 14%,
+      black 20%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.4) 7%,
+      rgba(0, 0, 0, 0.88) 14%,
+      black 20%
+    );
+  }
+}
+
+/* Refined underline hover inspired by literary magazines */
+.editorial-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1.5px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-link:hover::after,
+.editorial-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Continuous right-to-left publications marquee */
+@keyframes logoMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.logo-marquee-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+}
+
+.logo-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: logoMarquee 28s linear infinite;
+  will-change: transform;
+}
+
+.logo-marquee-viewport:hover .logo-marquee-track,
+.logo-marquee-viewport:focus-within .logo-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-stagger-1,
+  .hero-stagger-2,
+  .hero-stagger-3,
+  .hero-stagger-4 {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .editorial-link::after {
+    transition: none;
+  }
+  .logo-marquee-track {
+    animation: none;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2.5rem;
+  }
+  .logo-marquee-duplicate {
+    display: none;
+  }
+}

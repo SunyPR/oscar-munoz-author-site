@@ -1,0 +1,156 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import rawPrint from '../../data/jornada-print-articles.json';
+import rawArticles from '../../data/articles.json';
+import { formatDateEs, type Article, type PrintArticle } from '../../lib/articles';
+
+export function getStaticPaths() {
+  const articles = rawPrint as PrintArticle[];
+  return articles.map((article, idx) => ({
+    params: { slug: article.slug },
+    props: {
+      article,
+      newer: idx > 0 ? articles[idx - 1] : null,
+      older: idx < articles.length - 1 ? articles[idx + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  article: PrintArticle;
+  newer: PrintArticle | null;
+  older: PrintArticle | null;
+}
+
+const { article, newer, older } = Astro.props;
+const catalogEntry = (rawArticles as Article[]).find(
+  (a) => a.sourceId === 'la-jornada-maya' && a.slug === article.slug
+);
+const words = article.blocks.reduce((sum, b) => sum + b.text.split(/\s+/).length, 0);
+const readingMinutes = Math.max(1, Math.round(words / 220));
+const metaDescription =
+  catalogEntry?.summary || article.subtitle || `${article.title} — Óscar Muñoz en La Jornada Maya.`;
+---
+
+<BaseLayout
+  title={`${article.title} — Óscar Muñoz`}
+  description={metaDescription}
+  currentPath="/archivo"
+>
+  <article class="max-w-3xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
+    <!-- Top breadcrumb -->
+    <nav aria-label="Volver al archivo" class="mb-8 flex flex-wrap items-center gap-3 text-xs font-medium text-ink-muted">
+      <a href="/archivo?fuente=la-jornada-maya" class="inline-flex items-center gap-1.5 text-ink hover:text-terracotta transition-colors">
+        <span aria-hidden="true">←</span> La Jornada Maya
+      </a>
+      <span aria-hidden="true">/</span>
+      <a href="/archivo" class="hover:text-ink transition-colors">
+        Archivo completo
+      </a>
+    </nav>
+
+    <!-- Editorial reading card -->
+    <div class="rounded-3xl border border-ink/14 bg-[#FBF7EC]/98 p-7 sm:p-11 md:p-12 shadow-[0_14px_36px_-18px_rgba(43,30,22,0.22)]">
+      <header class="pb-7 border-b border-rule/80">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span class="font-semibold uppercase tracking-[0.14em] text-terracotta">
+            La Jornada Maya · {article.section}
+          </span>
+          <span aria-hidden="true" class="text-ink-muted/50">·</span>
+          <time datetime={article.date} class="text-ink-muted tabular-nums">
+            {formatDateEs(article.date, 'long')}
+          </time>
+          <span aria-hidden="true" class="text-ink-muted/50">·</span>
+          <span class="text-ink-muted">{readingMinutes} min de lectura</span>
+        </div>
+
+        <h1 class="mt-4 font-editorial text-3xl sm:text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.12] text-ink">
+          {article.title}
+        </h1>
+
+        {article.subtitle && (
+          <p class="mt-4 font-editorial italic text-lg sm:text-xl text-ink-muted leading-relaxed">
+            {article.subtitle}
+          </p>
+        )}
+
+        <p class="mt-5 text-xs uppercase tracking-[0.12em] text-ink-muted">
+          Por <strong class="font-semibold text-ink">{article.byline}</strong>
+        </p>
+      </header>
+
+      <div class="mt-8 space-y-5 text-base sm:text-[1.0625rem] leading-[1.82] text-ink/92">
+        {article.blocks.map((block) =>
+          block.type === 'h' ? (
+            <h2 class="pt-4 font-editorial text-2xl font-semibold text-ink tracking-tight">
+              {block.text}
+            </h2>
+          ) : (
+            <p>{block.text}</p>
+          )
+        )}
+      </div>
+
+      <footer class="mt-10 pt-6 border-t border-rule/80 space-y-4">
+        {article.footnote && (
+          <p class="text-xs italic text-ink-muted leading-relaxed">
+            * {article.footnote}
+          </p>
+        )}
+
+        <p class="text-xs text-ink-muted leading-relaxed">
+          Publicado originalmente en la edición impresa de <strong>La Jornada Maya</strong> el {formatDateEs(article.date, 'long')}.{article.illustrationCredit ? ` ${article.illustrationCredit}.` : ''} Resguardado en este archivo de autor al no contar con enlace en el portal digital del periódico.
+        </p>
+
+        {catalogEntry && catalogEntry.categories.length > 0 && (
+          <div class="flex flex-wrap gap-1.5">
+            {catalogEntry.categories.map((cat) => (
+              <a
+                href={`/archivo?tema=${encodeURIComponent(cat)}`}
+                class="text-[11px] px-2.5 py-1 rounded-full bg-paper-warm text-ink-muted hover:text-ink hover:bg-rule/60 transition-colors"
+              >
+                {cat}
+              </a>
+            ))}
+          </div>
+        )}
+      </footer>
+    </div>
+
+    {(newer || older) && (
+      <nav aria-label="Otros artículos de La Jornada Maya (edición impresa)" class="mt-8 grid gap-4 sm:grid-cols-2">
+        {newer ? (
+          <a
+            href={`/jornada-maya/${newer.slug}`}
+            class="group rounded-2xl border border-ink/14 bg-[#FBF7EC]/96 hover:bg-[#FFFDF7] p-5 shadow-[0_8px_22px_-14px_rgba(43,30,22,0.18)] transition-colors"
+          >
+            <span class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+              ← Más reciente
+            </span>
+            <span class="mt-1.5 block font-editorial text-lg font-semibold text-ink group-hover:text-terracotta transition-colors">
+              {newer.title}
+            </span>
+          </a>
+        ) : (
+          <div></div>
+        )}
+
+        {older ? (
+          <a
+            href={`/jornada-maya/${older.slug}`}
+            class="group rounded-2xl border border-ink/14 bg-[#FBF7EC]/96 hover:bg-[#FFFDF7] p-5 text-left sm:text-right shadow-[0_8px_22px_-14px_rgba(43,30,22,0.18)] transition-colors"
+          >
+            <span class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+              Anterior →
+            </span>
+            <span class="mt-1.5 block font-editorial text-lg font-semibold text-ink group-hover:text-terracotta transition-colors">
+              {older.title}
+            </span>
+          </a>
+        ) : (
+          <div></div>
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>

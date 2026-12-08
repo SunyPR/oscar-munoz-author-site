@@ -1,0 +1,506 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import rawArticles from '../data/articles.json';
+import {
+  formatDateEs,
+  getArchiveFacets,
+  isInternalArticle,
+  SOURCE_LABELS,
+  type Article,
+} from '../lib/articles';
+
+const articles = rawArticles as Article[];
+const PAGE_SIZE = 30;
+const initialArticles = articles.slice(0, PAGE_SIZE);
+const compactArticles = articles.map((a) => ({
+  t: a.title,
+  s: a.sourceId,
+  u: a.url,
+  d: a.date,
+  dl: formatDateEs(a.date, 'long'),
+  y: a.year,
+  m: a.summary,
+  c: a.categories,
+}));
+const safeJsonData = JSON.stringify(compactArticles).replace(/</g, '\\u003c');
+const facets = getArchiveFacets(articles);
+const baseTopCategories = facets.categories.slice(0, 12);
+const iaFacet = facets.categories.find((c) => c.name === 'IA');
+const topCategories =
+  iaFacet && !baseTopCategories.some((c) => c.name === 'IA')
+    ? [...baseTopCategories, iaFacet]
+    : baseTopCategories;
+---
+
+<BaseLayout
+  title="Archivo completo — Óscar Muñoz"
+  description={`Archivo centralizado y buscador de los ${articles.length} artículos publicados por Óscar Muñoz en Soma (Yucatán Cultura) y La Jornada Maya.`}
+  currentPath="/archivo"
+>
+  <section class="border-b border-ink/12 bg-paper/92">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-18">
+      <h1 class="hero-stagger-1 font-editorial text-4xl sm:text-5xl font-semibold tracking-tight text-ink">
+        Mis artículos
+      </h1>
+      <p class="hero-stagger-2 mt-4 text-ink-muted max-w-2xl leading-relaxed">
+        Busca por palabra clave (sin importar acentos), filtra por medio, año o tema, y abre cada artículo completo.
+      </p>
+
+      <!-- Controls -->
+      <div class="hero-stagger-3 mt-8 rounded-2xl border border-ink/15 bg-[#FBF7EC]/96 p-5 sm:p-6 shadow-[0_12px_30px_-16px_rgba(43,30,22,0.2)] space-y-5">
+        <div class="grid gap-4 md:grid-cols-12">
+          <!-- Search input -->
+          <div class="md:col-span-6">
+            <label for="archivo-buscar" class="block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+              Buscar
+            </label>
+            <div class="relative">
+              <input
+                id="archivo-buscar"
+                type="search"
+                placeholder="Ej. música, lectura, Filey, IA, relato..."
+                autocomplete="off"
+                class="w-full rounded-xl border border-rule bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Source filter -->
+          <div class="md:col-span-4">
+            <span class="block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+              Publicación
+            </span>
+            <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por publicación">
+              <button
+                type="button"
+                data-source-btn="all"
+                aria-pressed="true"
+                class="source-btn px-3 py-2 rounded-lg text-xs font-semibold border transition-colors bg-ink text-paper border-ink"
+              >
+                Todas ({articles.length})
+              </button>
+              {facets.sources.map((src) => (
+                <button
+                  type="button"
+                  data-source-btn={src.id}
+                  aria-pressed="false"
+                  class="source-btn px-3 py-2 rounded-lg text-xs font-semibold border transition-colors bg-white text-ink-muted border-rule hover:border-ink hover:text-ink"
+                >
+                  {SOURCE_LABELS[src.id]} ({src.count})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <!-- Year select -->
+          <div class="md:col-span-2">
+            <label for="archivo-anio" class="block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+              Año
+            </label>
+            <select
+              id="archivo-anio"
+              class="w-full rounded-xl border border-rule bg-white px-3 py-2.5 text-sm text-ink focus:border-ink focus:outline-none"
+            >
+              <option value="all">Todos</option>
+              {facets.years.map((y) => (
+                <option value={String(y.year)}>
+                  {y.year} ({y.count})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <!-- Category pills -->
+        <div>
+          <span class="block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+            Temas frecuentes
+          </span>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar por tema">
+            <button
+              type="button"
+              data-cat-btn="all"
+              aria-pressed="true"
+              class="cat-btn px-3 py-1 rounded-full text-xs font-medium border transition-colors bg-ink text-paper border-ink"
+            >
+              Todos los temas
+            </button>
+            {topCategories.map((cat) => (
+              <button
+                type="button"
+                data-cat-btn={cat.name}
+                aria-pressed="false"
+                class="cat-btn px-3 py-1 rounded-full text-xs font-medium border transition-colors bg-white text-ink-muted border-rule hover:border-ink hover:text-ink"
+              >
+                {cat.name} ({cat.count})
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Reset filters bar (shown only when filters are active) -->
+        <div id="archivo-reset-bar" class="hidden pt-3 border-t border-rule/80 flex items-center justify-end text-xs">
+          <button
+            id="archivo-reset"
+            type="button"
+            class="font-semibold text-ink hover:underline"
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Articles list -->
+  <section class="max-w-6xl mx-auto px-5 sm:px-8 py-12">
+    <div id="archivo-grid" class="grid gap-5 md:grid-cols-2">
+      {initialArticles.map((article) => {
+        const isInternal = isInternalArticle(article);
+        const sourceShort = SOURCE_LABELS[article.sourceId];
+        const ctaLabel = isInternal
+          ? 'Leer aquí'
+          : article.sourceId === 'la-jornada-maya'
+            ? 'Leer en La Jornada Maya'
+            : 'Leer en Soma';
+
+        return (
+          <article
+            class="group relative rounded-2xl border border-ink/14 bg-[#FBF7EC]/96 hover:bg-[#FFFDF7] p-6 shadow-[0_10px_28px_-14px_rgba(43,30,22,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-16px_rgba(43,30,22,0.26)] flex flex-col justify-between gap-4"
+          >
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-maya">
+                  {sourceShort}
+                </span>
+                <time datetime={article.date} class="text-ink-muted tabular-nums">
+                  {formatDateEs(article.date, 'long')}
+                </time>
+              </div>
+
+              <h2 class="mt-3 font-editorial text-xl sm:text-2xl font-semibold leading-snug text-ink group-hover:text-terracotta transition-colors">
+                <a
+                  href={article.url}
+                  target={isInternal ? undefined : '_blank'}
+                  rel={isInternal ? undefined : 'noopener noreferrer'}
+                  class="after:absolute after:inset-0 focus:outline-none"
+                >
+                  {article.title}
+                </a>
+              </h2>
+
+              <p class="mt-2.5 text-sm text-ink-muted leading-relaxed">
+                {article.summary}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-rule/70 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                {article.categories.slice(0, 3).map((cat) => (
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-paper-warm text-ink-muted">
+                    {cat}
+                  </span>
+                ))}
+              </div>
+              <span class="text-xs font-semibold text-ink group-hover:text-terracotta transition-colors inline-flex items-center gap-1">
+                {ctaLabel} <span aria-hidden="true">{isInternal ? '→' : '↗'}</span>
+              </span>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <!-- Load more pagination control -->
+    <div id="archivo-mas-wrap" class={articles.length > PAGE_SIZE ? 'mt-10 text-center' : 'hidden mt-10 text-center'}>
+      <button
+        id="archivo-mas"
+        type="button"
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-ink/25 bg-[#FBF7EC]/96 text-ink text-sm font-semibold hover:border-ink hover:bg-[#EFE4CC] transition-colors"
+      >
+        Mostrar más artículos ({articles.length - PAGE_SIZE} restantes)
+      </button>
+    </div>
+
+    <!-- Empty state -->
+    <div
+      id="archivo-vacio"
+      class="hidden rounded-2xl border border-dashed border-rule bg-paper-warm/60 p-12 text-center"
+    >
+      <p class="font-editorial text-2xl font-semibold text-ink">
+        No se encontraron artículos con esos filtros
+      </p>
+      <p class="mt-2 text-sm text-ink-muted">
+        Prueba con otra palabra clave o limpia los filtros activos para ver los {articles.length} textos.
+      </p>
+      <button
+        id="archivo-vacio-reset"
+        type="button"
+        class="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink text-paper text-sm font-semibold hover:bg-terracotta transition-colors"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+  </section>
+
+  <script id="archivo-data" type="application/json" set:html={safeJsonData}></script>
+
+  <script is:inline>
+    (() => {
+      const PAGE_SIZE = 30;
+      const SOURCE_LABELS = {
+        soma: 'Soma',
+        'la-jornada-maya': 'La Jornada Maya',
+      };
+      const SOURCE_FULL = {
+        soma: 'Soma (Yucatán Cultura)',
+        'la-jornada-maya': 'La Jornada Maya',
+      };
+
+      const dataEl = document.getElementById('archivo-data');
+      const grid = document.getElementById('archivo-grid');
+      const searchInput = document.getElementById('archivo-buscar');
+      const yearSelect = document.getElementById('archivo-anio');
+      const sourceBtns = Array.from(document.querySelectorAll('[data-source-btn]'));
+      const catBtns = Array.from(document.querySelectorAll('[data-cat-btn]'));
+      const resetBar = document.getElementById('archivo-reset-bar');
+      const resetBtn = document.getElementById('archivo-reset');
+      const loadMoreWrap = document.getElementById('archivo-mas-wrap');
+      const loadMoreBtn = document.getElementById('archivo-mas');
+      const emptyBox = document.getElementById('archivo-vacio');
+      const emptyResetBtn = document.getElementById('archivo-vacio-reset');
+
+      function normalize(str) {
+        return (str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+      }
+
+      const rawItems = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+      const allArticles = rawItems.map((item) => ({
+        ...item,
+        search: normalize(`${item.t} ${item.m} ${SOURCE_FULL[item.s] || ''} ${item.c.join(' ')}`),
+      }));
+
+      let activeSource = 'all';
+      let activeCategory = 'all';
+      let activeYear = 'all';
+      let activeQuery = '';
+      let visibleLimit = PAGE_SIZE;
+      let currentFiltered = allArticles;
+      let hasUserInteracted = false;
+
+      function updateButtonStyles() {
+        sourceBtns.forEach((btn) => {
+          const on = btn.dataset.sourceBtn === activeSource;
+          btn.setAttribute('aria-pressed', String(on));
+          btn.className = on
+            ? 'source-btn px-3 py-2 rounded-lg text-xs font-semibold border transition-colors bg-ink text-paper border-ink'
+            : 'source-btn px-3 py-2 rounded-lg text-xs font-semibold border transition-colors bg-white text-ink-muted border-rule hover:border-ink hover:text-ink';
+        });
+        catBtns.forEach((btn) => {
+          const on = btn.dataset.catBtn === activeCategory;
+          btn.setAttribute('aria-pressed', String(on));
+          btn.className = on
+            ? 'cat-btn px-3 py-1 rounded-full text-xs font-medium border transition-colors bg-ink text-paper border-ink'
+            : 'cat-btn px-3 py-1 rounded-full text-xs font-medium border transition-colors bg-white text-ink-muted border-rule hover:border-ink hover:text-ink';
+        });
+      }
+
+      function buildCard(art) {
+        const isInternal = art.u.startsWith('/');
+        const sourceShort = SOURCE_LABELS[art.s] || art.s;
+        const ctaLabel = isInternal
+          ? 'Leer aquí'
+          : art.s === 'la-jornada-maya'
+            ? 'Leer en La Jornada Maya'
+            : 'Leer en Soma';
+
+        const card = document.createElement('article');
+        card.className =
+          'group relative rounded-2xl border border-ink/14 bg-[#FBF7EC]/96 hover:bg-[#FFFDF7] p-6 shadow-[0_10px_28px_-14px_rgba(43,30,22,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-16px_rgba(43,30,22,0.26)] flex flex-col justify-between gap-4';
+
+        const top = document.createElement('div');
+        const metaRow = document.createElement('div');
+        metaRow.className = 'flex flex-wrap items-center justify-between gap-2 text-xs';
+        const srcSpan = document.createElement('span');
+        srcSpan.className = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-maya';
+        srcSpan.textContent = sourceShort;
+        const timeEl = document.createElement('time');
+        timeEl.setAttribute('datetime', art.d);
+        timeEl.className = 'text-ink-muted tabular-nums';
+        timeEl.textContent = art.dl;
+        metaRow.append(srcSpan, timeEl);
+
+        const h2 = document.createElement('h2');
+        h2.className =
+          'mt-3 font-editorial text-xl sm:text-2xl font-semibold leading-snug text-ink group-hover:text-terracotta transition-colors';
+        const link = document.createElement('a');
+        link.href = art.u;
+        if (!isInternal) {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+        link.className = 'after:absolute after:inset-0 focus:outline-none';
+        link.textContent = art.t;
+        h2.appendChild(link);
+
+        const p = document.createElement('p');
+        p.className = 'mt-2.5 text-sm text-ink-muted leading-relaxed';
+        p.textContent = art.m;
+        top.append(metaRow, h2, p);
+
+        const bottom = document.createElement('div');
+        bottom.className = 'pt-3 border-t border-rule/70 flex flex-wrap items-center justify-between gap-2';
+        const tagsWrap = document.createElement('div');
+        tagsWrap.className = 'flex flex-wrap gap-1.5';
+        art.c.slice(0, 3).forEach((cat) => {
+          const tag = document.createElement('span');
+          tag.className = 'text-[11px] px-2 py-0.5 rounded bg-paper-warm text-ink-muted';
+          tag.textContent = cat;
+          tagsWrap.appendChild(tag);
+        });
+
+        const cta = document.createElement('span');
+        cta.className =
+          'text-xs font-semibold text-ink group-hover:text-terracotta transition-colors inline-flex items-center gap-1';
+        cta.textContent = `${ctaLabel} `;
+        const arrow = document.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = isInternal ? '→' : '↗';
+        cta.appendChild(arrow);
+
+        bottom.append(tagsWrap, cta);
+        card.append(top, bottom);
+        return card;
+      }
+
+      function renderSlice(startIdx, endIdx, append) {
+        if (!grid) return;
+        const frag = document.createDocumentFragment();
+        const slice = currentFiltered.slice(startIdx, endIdx);
+        for (const art of slice) {
+          frag.appendChild(buildCard(art));
+        }
+        if (!append) grid.replaceChildren(frag);
+        else grid.appendChild(frag);
+      }
+
+      function updatePaginationUi() {
+        const remaining = currentFiltered.length - visibleLimit;
+        if (loadMoreWrap && loadMoreBtn) {
+          if (remaining > 0) {
+            loadMoreWrap.classList.remove('hidden');
+            loadMoreBtn.textContent = `Mostrar más artículos (${remaining} restantes)`;
+          } else {
+            loadMoreWrap.classList.add('hidden');
+          }
+        }
+      }
+
+      function applyFilters(resetLimit = true) {
+        if (resetLimit) visibleLimit = PAGE_SIZE;
+
+        const q = normalize(activeQuery);
+        const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const shortWordRe =
+          q && q.length <= 2 ? new RegExp(`(?:^|[^a-z0-9])${escapedQ}(?:$|[^a-z0-9])`) : null;
+
+        currentFiltered = allArticles.filter((art) => {
+          if (activeSource !== 'all' && art.s !== activeSource) return false;
+          if (activeYear !== 'all' && String(art.y) !== activeYear) return false;
+          if (activeCategory !== 'all' && !art.c.includes(activeCategory)) return false;
+          if (q && !(shortWordRe ? shortWordRe.test(art.search) : art.search.includes(q))) {
+            return false;
+          }
+          return true;
+        });
+
+        const hasFilters =
+          activeSource !== 'all' ||
+          activeCategory !== 'all' ||
+          activeYear !== 'all' ||
+          Boolean(q);
+
+        // Keep initial SSR cards untouched if no filters are active on first load
+        if (hasUserInteracted || hasFilters) {
+          renderSlice(0, visibleLimit, false);
+        }
+
+        if (resetBar) resetBar.classList.toggle('hidden', !hasFilters);
+        if (emptyBox) emptyBox.classList.toggle('hidden', currentFiltered.length > 0);
+        updatePaginationUi();
+        updateButtonStyles();
+      }
+
+      function resetAll() {
+        hasUserInteracted = true;
+        activeSource = 'all';
+        activeCategory = 'all';
+        activeYear = 'all';
+        activeQuery = '';
+        if (searchInput) searchInput.value = '';
+        if (yearSelect) yearSelect.value = 'all';
+        applyFilters(true);
+      }
+
+      // Initialize from URL query params (?q=, ?fuente=, ?tema=, ?anio=)
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('q')) {
+        activeQuery = params.get('q') || '';
+        if (searchInput) searchInput.value = activeQuery;
+      }
+      if (params.get('fuente')) activeSource = params.get('fuente') || 'all';
+      if (params.get('tema')) activeCategory = params.get('tema') || 'all';
+      if (params.get('anio')) {
+        activeYear = params.get('anio') || 'all';
+        if (yearSelect) yearSelect.value = activeYear;
+      }
+
+      let searchTimer = null;
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          hasUserInteracted = true;
+          activeQuery = e.target.value;
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(() => applyFilters(true), 100);
+        });
+      }
+      if (yearSelect) {
+        yearSelect.addEventListener('change', (e) => {
+          hasUserInteracted = true;
+          activeYear = e.target.value;
+          applyFilters(true);
+        });
+      }
+      sourceBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          hasUserInteracted = true;
+          activeSource = btn.dataset.sourceBtn || 'all';
+          applyFilters(true);
+        });
+      });
+      catBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          hasUserInteracted = true;
+          activeCategory = btn.dataset.catBtn || 'all';
+          applyFilters(true);
+        });
+      });
+      if (loadMoreBtn) {
+        loadMoreBtn.addEventListener('click', () => {
+          const prev = visibleLimit;
+          visibleLimit += PAGE_SIZE;
+          renderSlice(prev, visibleLimit, true);
+          updatePaginationUi();
+        });
+      }
+      if (resetBtn) resetBtn.addEventListener('click', resetAll);
+      if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetAll);
+
+      applyFilters(true);
+    })();
+  </script>
+</BaseLayout>
